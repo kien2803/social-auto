@@ -148,6 +148,7 @@ export function DateTimePicker({ value, onChange, className = '' }: {
   value: string; onChange: (v: string) => void; className?: string;
 }) {
   const { open, toggle, flip, close, ref } = usePopover();
+  const mmRef = useRef<HTMLInputElement>(null);
   const [date = '', time = ''] = value.split('T');
   const [hh = '', mm = ''] = time.split(':');
   const label = date
@@ -159,6 +160,21 @@ export function DateTimePicker({ value, onChange, className = '' }: {
     const m2 = Math.min(59, Math.max(0, Number(m) || 0));
     setPart(date || todayIso(), `${pad(h2)}:${pad(m2)}`);
   };
+  const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const presets = useMemo(() => {
+    const now = new Date();
+    const h1 = new Date(now.getTime() + 3600_000);
+    const tonight = new Date(now); tonight.setHours(20, 0, 0, 0);
+    const tmr = new Date(now); tmr.setDate(tmr.getDate() + 1); tmr.setHours(9, 0, 0, 0);
+    const wk = new Date(now); wk.setDate(wk.getDate() + 7); wk.setHours(9, 0, 0, 0);
+    return [
+      { l: '+1 hour', d: h1 },
+      { l: 'Tonight 20:00', d: tonight },
+      { l: 'Tomorrow 09:00', d: tmr },
+      { l: 'Next week 09:00', d: wk },
+    ];
+  }, [open]);
+  const chip = 'rounded-sm border border-stone-200 px-1.5 py-0.5 text-[11px] text-ink-muted transition-colors hover:border-brand-400 hover:text-ink dark:border-stone-700 dark:text-stone-400 dark:hover:border-brand-600 dark:hover:text-stone-200';
   const timeInput = 'w-10 rounded-sm border border-stone-300 bg-surface px-1.5 py-1 text-center font-mono text-[13px] focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-stone-700 dark:bg-[#211d18]';
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -167,21 +183,42 @@ export function DateTimePicker({ value, onChange, className = '' }: {
       </Trigger>
       {open && (
         <div className={popCls(flip)}>
-          <Calendar sel={date || null} onPick={(iso) => setPart(iso, time || '09:00')} />
-          <div className="mt-2 flex items-center justify-between border-t border-stone-200 pt-2.5 dark:border-stone-700">
+          <div className="mb-2 flex flex-wrap gap-1">
+            {presets.map((p) => (
+              <button key={p.l} type="button" className={chip} onClick={() => { onChange(toIso(p.d)); close(); }}>
+                {p.l}
+              </button>
+            ))}
+          </div>
+          <Calendar sel={date || null} onPick={(iso) => { setPart(iso, time || '09:00'); if (time) close(); }} />
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-stone-200 pt-2.5 dark:border-stone-700">
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-subtle dark:text-stone-500">Time</span>
             <div className="flex items-center gap-1">
               <input
                 className={timeInput} value={hh} inputMode="numeric" maxLength={2} placeholder="HH"
                 aria-label="Hour"
-                onChange={(e) => setClock(e.target.value.slice(0, 2), mm || '0')}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setClock(v, mm || '0');
+                  if (v.length === 2) mmRef.current?.focus();
+                }}
               />
               <span className="font-mono text-ink-subtle">:</span>
               <input
+                ref={mmRef}
                 className={timeInput} value={mm} inputMode="numeric" maxLength={2} placeholder="MM"
                 aria-label="Minute"
-                onChange={(e) => setClock(hh || '0', e.target.value.slice(0, 2))}
+                onChange={(e) => setClock(hh || '0', e.target.value.replace(/\D/g, '').slice(0, 2))}
               />
+            </div>
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex gap-1">
+              {['09:00', '12:00', '18:00', '21:00'].map((t) => (
+                <button key={t} type="button" className={`${chip} font-mono`} onClick={() => { setPart(date || todayIso(), t); close(); }}>
+                  {t}
+                </button>
+              ))}
             </div>
             <button type="button" className="btn-ghost !px-2 !py-0.5 text-xs" onClick={() => { onChange(''); close(); }}>Clear</button>
           </div>
