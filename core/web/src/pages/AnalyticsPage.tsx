@@ -16,6 +16,7 @@ import { EmptyState } from '../components/ui/EmptyState.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { useToast } from '../components/ui/Toast.js';
 import { track } from '../lib/telemetry.js';
+import { DatePicker } from '../components/ui/DatePicker.js';
 
 const STATUS_KEYS = ['pending', 'uploading', 'published', 'failed', 'dead'] as const;
 
@@ -123,9 +124,9 @@ export function AnalyticsPage() {
           </Select>
           {range === 'custom' && (
             <>
-              <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="input !w-auto" aria-label="From" />
+              <DatePicker value={customFrom} onChange={setCustomFrom} ariaLabel="From" />
               <span className="text-xs text-ink-muted dark:text-stone-400">→</span>
-              <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="input !w-auto" aria-label="To" />
+              <DatePicker value={customTo} onChange={setCustomTo} ariaLabel="To" />
             </>
           )}
         </div>

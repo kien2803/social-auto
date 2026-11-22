@@ -17,6 +17,7 @@ import { Modal } from '../components/ui/Modal.js';
 import { PostDetailDrawer } from '../components/PostDetailDrawer.js';
 import { useToast } from '../components/ui/Toast.js';
 import { track } from '../lib/telemetry.js';
+import { DateTimePicker } from '../components/ui/DatePicker.js';
 
 type ViewMode = 'week' | 'month';
 
@@ -265,12 +266,7 @@ function QuickScheduleModal({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Publish at" required>
-            <input
-              type="datetime-local"
-              className="input"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-            />
+            <DateTimePicker value={time} onChange={setTime} />
           </Field>
           <Field label="Visibility">
             <Select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>

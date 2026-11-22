@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button.js';
 import { Field, Select, TextArea } from '../components/ui/Field.js';
 import { Skeleton } from '../components/ui/Skeleton.js';
 import { IconYouTube, IconTikTok, IconInstagram, IconFacebook } from '../components/icons.js';
+import { DateTimePicker } from '../components/ui/DatePicker.js';
 import type { ComponentType, SVGProps } from 'react';
 
 const PLATFORM_ICON: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -346,7 +347,7 @@ export function ComposePage() {
       <Section n={4} title="Publishing options">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={`Publish at (${tz})`} required>
-            <input type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} className="input" />
+            <DateTimePicker value={time} onChange={setTime} />
           </Field>
           <Field label="Visibility">
             <Select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>

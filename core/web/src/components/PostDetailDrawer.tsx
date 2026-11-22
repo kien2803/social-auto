@@ -7,6 +7,7 @@ import { useToast } from './ui/Toast.js';
 import { Button } from './ui/Button.js';
 import { Badge } from './ui/Badge.js';
 import { Field, Select, TextArea } from './ui/Field.js';
+import { DateTimePicker } from './ui/DatePicker.js';
 import type { ScheduledPostRow } from '@social-auto/shared';
 
 const STATUS_TONES: Record<string, 'success' | 'warn' | 'danger' | 'neutral'> = {
@@ -116,7 +117,7 @@ export function PostDetailDrawer({
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Publish at">
-              <input type="datetime-local" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
+              <DateTimePicker value={time} onChange={setTime} />
             </Field>
             <Field label="Visibility">
               <Select value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>

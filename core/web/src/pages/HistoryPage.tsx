@@ -10,6 +10,7 @@ import { Badge, statusToTone } from '../components/ui/Badge.js';
 import { EmptyState } from '../components/ui/EmptyState.js';
 import { SkeletonRow } from '../components/ui/Skeleton.js';
 import { Field, Select } from '../components/ui/Field.js';
+import { DatePicker } from '../components/ui/DatePicker.js';
 
 const PLATFORMS = ['', 'youtube', 'tiktok', 'instagram', 'facebook'] as const;
 const STATUSES = ['', 'pending', 'uploading', 'published', 'failed', 'dead'] as const;
@@ -98,12 +99,7 @@ export function HistoryPage() {
               </Select>
             </Field>
             <Field label="From">
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="input"
-              />
+              <DatePicker value={dateFrom} onChange={setDateFrom} />
             </Field>
           </div>
         </CardBody>
