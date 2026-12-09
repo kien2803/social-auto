@@ -67,7 +67,7 @@ preflightRoutes.post('/preflight', async (c) => {
   // Object-existence probe — HEAD is one cheap R2 op; if R2 itself is down
   // we skip the check rather than fabricate a failure.
   let objectExists: boolean | null = null;
-  if (video) {
+  if (video && c.env.STORAGE) {
     try {
       objectExists = (await c.env.STORAGE.head(video.file_path)) !== null;
     } catch {

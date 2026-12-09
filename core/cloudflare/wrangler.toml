@@ -23,11 +23,13 @@ database_id = "2a75c37f-cb5e-4f4a-982b-c7776262bbac"
 migrations_dir = "migrations"
 
 # ── R2 (video + thumbnail objects) ──────────────────────────────────
-# Requires R2 enabled in the CF dashboard (free tier: 10 GB) + the bucket
-# created once: `wrangler r2 bucket create social-auto-videos`.
-# `wrangler dev` emulates R2 locally — no dashboard step needed for dev.
-# TODO: uncomment when R2 is enabled on the account — deploy fails binding
-# validation while the bucket can't exist. Upload/publish endpoints need it.
+# Required for video upload + publishing. Provisioning (one-time, needs a
+# human in the dashboard — R2 can't be enabled via API):
+#   1. dash.cloudflare.com → R2 Object Storage → Enable (free tier 10 GB)
+#   2. wrangler r2 bucket create social-auto-videos
+#   3. Uncomment the binding below → wrangler deploy
+# Until then, upload/publish/media routes return 503 storage_not_configured.
+# `wrangler dev --r2 STORAGE=social-auto-videos` emulates R2 locally.
 # [[r2_buckets]]
 # binding = "STORAGE"
 # bucket_name = "social-auto-videos"

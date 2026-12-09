@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --r2 STORAGE=social-auto-videos",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply social-auto-db --local",
     "db:migrate": "wrangler d1 migrations apply social-auto-db --remote"
   },

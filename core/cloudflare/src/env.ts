@@ -2,7 +2,9 @@
 export interface Env {
   // Bindings
   DB: D1Database;
-  STORAGE: R2Bucket;
+  /** Optional: R2 requires dashboard enable + bucket provisioning — routes
+   *  must guard with `storageOr503` until the binding is uncommented. */
+  STORAGE?: R2Bucket;
   PUBLISH_QUEUE: Queue<PublishJob>;
   ASSETS: Fetcher;
 

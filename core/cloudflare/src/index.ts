@@ -17,6 +17,7 @@ import { VideosRepo } from './repos/videos';
 import { MAX_PUBLISH_ATTEMPTS, categorizePublishError, retryBackoffMs } from './lib/publishErrors';
 import { usableAccessToken } from './lib/tokens';
 import { signMediaUrl, verifyMediaSig } from './lib/signedMedia';
+import { storageOr503 } from './lib/storage';
 import { getPublisher } from './publish';
 import { buildPublishMeta } from './publish/buildMeta';
 import { PublishError, type PublishState } from './publish/types';
@@ -90,7 +91,9 @@ app.get('/api/media/:id', async (c) => {
   if (!(await verifyMediaSig(c.env, id, expiry, sig))) return c.json({ error: 'invalid_or_expired_signature' }, 403);
   const video = await new VideosRepo(c.env.DB).findById(id);
   if (!video) return c.json({ error: 'not_found' }, 404);
-  const obj = await c.env.STORAGE.get(video.file_path);
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
+  const obj = await storage.get(video.file_path);
   if (!obj) return c.json({ error: 'not_found' }, 404);
   return new Response(obj.body, {
     headers: {

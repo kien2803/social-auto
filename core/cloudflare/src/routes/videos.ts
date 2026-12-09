@@ -5,6 +5,7 @@ import { ScheduledPostsRepo } from '../repos/scheduledPosts';
 import { bearerUserId } from '../lib/auth';
 import { sniffVideoFormat } from '../lib/fileSniff';
 import { hashStream } from '../lib/sha256';
+import { storageOr503 } from '../lib/storage';
 import type { VideoRow } from '../repos/types';
 import type { Env } from '../env';
 
@@ -62,6 +63,8 @@ async function ownedVideo(c: Context<{ Bindings: Env }>, id: string) {
 videoRoutes.post('/videos', async (c) => {
   const userId = await bearerUserId(c);
   if (!userId) return c.json({ error: 'Unauthorized' }, 401);
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
 
   const contentType = (c.req.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (contentType.startsWith('multipart/')) {
@@ -106,12 +109,12 @@ videoRoutes.post('/videos', async (c) => {
   let stored = false;
   try {
     const [, hashed] = await Promise.all([
-      c.env.STORAGE.put(key, toR2).then((r) => { stored = true; return r; }),
+      storage.put(key, toR2).then((r) => { stored = true; return r; }),
       hashStream(toHash),
     ]);
     const { sha256, size, head } = hashed;
 
-    const cleanup = async () => { await c.env.STORAGE.delete(key).catch(() => {}); };
+    const cleanup = async () => { await storage.delete(key).catch(() => {}); };
     if (size === 0) { await cleanup(); return c.json({ error: 'empty_upload' }, 400); }
     if (size > MAX_VIDEO_SIZE) { await cleanup(); return c.json({ error: 'file_too_large', code: 'FILE_TOO_LARGE' }, 413); }
     if (!sniffVideoFormat(head)) {
@@ -144,7 +147,7 @@ videoRoutes.post('/videos', async (c) => {
     });
     return c.json({ video: toWire(row), deduped: false }, 201);
   } catch (err) {
-    if (stored) await c.env.STORAGE.delete(key).catch(() => {});
+    if (stored) await storage.delete(key).catch(() => {});
     const msg = err instanceof Error ? err.message : String(err);
     return c.json({ error: `upload_failed: ${msg}`, code: 'INTERNAL_ERROR' }, 500);
   }
@@ -155,6 +158,8 @@ videoRoutes.post('/videos', async (c) => {
 videoRoutes.put('/videos/:id/thumbnail', async (c) => {
   const r = await ownedVideo(c, c.req.param('id'));
   if ('error' in r) return r.error;
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
   const contentType = (c.req.header('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
   if (contentType !== 'image/jpeg') return c.json({ error: 'thumbnail must be image/jpeg' }, 415);
   const declared = Number(c.req.header('content-length') ?? 0) || 0;
@@ -165,7 +170,7 @@ videoRoutes.put('/videos/:id/thumbnail', async (c) => {
     return c.json({ error: 'thumbnail must be a JPEG' }, 415);
   }
   const thumbKey = `videos/${r.video.user_id}/${r.video.id}/_thumb.jpg`;
-  await c.env.STORAGE.put(thumbKey, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  await storage.put(thumbKey, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
   await new VideosRepo(c.env.DB).setThumbnail(r.video.id, thumbKey);
   return c.json({ ok: true });
 });
@@ -186,8 +191,10 @@ videoRoutes.get('/videos/:id', async (c) => {
 videoRoutes.get('/videos/:id/thumbnail', async (c) => {
   const r = await ownedVideo(c, c.req.param('id'));
   if ('error' in r) return r.error;
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
   if (!r.video.thumbnail_path) return c.json({ error: 'no_thumbnail' }, 404);
-  const obj = await c.env.STORAGE.get(r.video.thumbnail_path);
+  const obj = await storage.get(r.video.thumbnail_path);
   if (!obj) return c.json({ error: 'no_thumbnail' }, 404);
   return new Response(obj.body, {
     headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=300' },
@@ -198,6 +205,8 @@ videoRoutes.get('/videos/:id/thumbnail', async (c) => {
 videoRoutes.get('/videos/:id/stream', async (c) => {
   const r = await ownedVideo(c, c.req.param('id'));
   if ('error' in r) return r.error;
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
   const size = r.video.size_bytes;
   const range = c.req.header('range');
   const m = range?.match(/bytes=(\d*)-(\d*)/);
@@ -207,7 +216,7 @@ videoRoutes.get('/videos/:id/stream', async (c) => {
     if (start >= size || start > end) {
       return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
     }
-    const obj = await c.env.STORAGE.get(r.video.file_path, { range: { offset: start, length: end - start + 1 } });
+    const obj = await storage.get(r.video.file_path, { range: { offset: start, length: end - start + 1 } });
     if (!obj) return c.json({ error: 'object_missing' }, 404);
     return new Response(obj.body, {
       status: 206,
@@ -219,7 +228,7 @@ videoRoutes.get('/videos/:id/stream', async (c) => {
       },
     });
   }
-  const obj = await c.env.STORAGE.get(r.video.file_path);
+  const obj = await storage.get(r.video.file_path);
   if (!obj) return c.json({ error: 'object_missing' }, 404);
   return new Response(obj.body, {
     headers: {
@@ -233,6 +242,8 @@ videoRoutes.get('/videos/:id/stream', async (c) => {
 videoRoutes.delete('/videos/:id', async (c) => {
   const r = await ownedVideo(c, c.req.param('id'));
   if ('error' in r) return r.error;
+  const storage = storageOr503(c);
+  if (storage instanceof Response) return storage;
   // scheduled_posts.video_id has no cascade — refuse cleanly like the
   // legacy route instead of surfacing an FK error.
   const referencing = await new ScheduledPostsRepo(c.env.DB).countByVideoId(r.video.id);
@@ -245,8 +256,8 @@ videoRoutes.delete('/videos/:id', async (c) => {
   const shared = (await videos.countBySha256(r.video.sha256)) > 1;
   await videos.delete(r.video.id);
   if (!shared) {
-    await c.env.STORAGE.delete(r.video.file_path).catch(() => {});
-    if (r.video.thumbnail_path) await c.env.STORAGE.delete(r.video.thumbnail_path).catch(() => {});
+    await storage.delete(r.video.file_path).catch(() => {});
+    if (r.video.thumbnail_path) await storage.delete(r.video.thumbnail_path).catch(() => {});
   }
   return c.json({ success: true, message: 'Video deleted' });
 });

@@ -63,6 +63,7 @@ export class PublishError extends Error {
 
 /** Read a byte range out of R2 — chunked uploads never buffer the file. */
 export async function r2Range(env: Env, key: string, offset: number, length: number): Promise<Uint8Array> {
+  if (!env.STORAGE) throw new Error('storage_not_configured: R2 binding missing — see wrangler.toml');
   const obj = await env.STORAGE.get(key, { range: { offset, length } });
   if (!obj) throw new Error(`r2_missing: ${key}`);
   return new Uint8Array(await obj.arrayBuffer());
